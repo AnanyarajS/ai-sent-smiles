@@ -57,6 +57,11 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        status: {
+          new: "hsl(var(--status-new))",
+          replied: "hsl(var(--status-replied))",
+          received: "hsl(var(--status-received))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
