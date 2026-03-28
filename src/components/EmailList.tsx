@@ -1,75 +1,84 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { Email, EmailStatus } from "@/data/emails";
+import { Ticket, TicketStatus, getCustomerById, getAgentById } from "@/data/emails";
 import { AlertCircle, ArrowUpRight } from "lucide-react";
 
 interface EmailListProps {
-  emails: Email[];
+  tickets: Ticket[];
   selectedId: string | null;
-  onSelect: (email: Email) => void;
-  filter: EmailStatus | "all";
+  onSelect: (ticket: Ticket) => void;
+  filter: TicketStatus | "all";
 }
 
-const statusConfig: Record<EmailStatus, { label: string; className: string }> = {
-  new: { label: "New", className: "bg-status-new/15 text-status-new" },
-  replied: { label: "Replied", className: "bg-status-replied/15 text-status-replied" },
-  received: { label: "Received", className: "bg-status-received/15 text-status-received" },
+const statusConfig: Record<TicketStatus, { label: string; className: string }> = {
+  open: { label: "Open", className: "bg-status-new/15 text-status-new" },
+  in_progress: { label: "In Progress", className: "bg-status-replied/15 text-status-replied" },
+  resolved: { label: "Resolved", className: "bg-status-received/15 text-status-received" },
+  closed: { label: "Closed", className: "bg-muted text-muted-foreground" },
 };
 
-const EmailList = ({ emails, selectedId, onSelect, filter }: EmailListProps) => {
-  const filtered = filter === "all" ? emails : emails.filter((e) => e.status === filter);
+const EmailList = ({ tickets, selectedId, onSelect, filter }: EmailListProps) => {
+  const filtered = filter === "all" ? tickets : tickets.filter((t) => t.status === filter);
 
   return (
     <div className="w-96 shrink-0 border-r border-border bg-card flex flex-col h-screen">
       <div className="p-4 border-b border-border">
         <h2 className="font-semibold text-foreground">
-          {filter === "all" ? "All Conversations" : `${statusConfig[filter]?.label} Emails`}
+          {filter === "all" ? "All Tickets" : `${statusConfig[filter]?.label} Tickets`}
         </h2>
-        <p className="text-xs text-muted-foreground mt-0.5">{filtered.length} conversations</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{filtered.length} tickets</p>
       </div>
 
       <div className="flex-1 overflow-y-auto">
         <AnimatePresence>
-          {filtered.map((email, i) => (
-            <motion.button
-              key={email.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
-              onClick={() => onSelect(email)}
-              className={`w-full text-left p-4 border-b border-border transition-all group ${
-                selectedId === email.id
-                  ? "bg-primary/5 border-l-2 border-l-primary"
-                  : "hover:bg-muted/50 border-l-2 border-l-transparent"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-secondary-foreground shrink-0">
-                  {email.avatar}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-semibold text-foreground truncate">{email.from}</span>
-                    <span className="text-[11px] text-muted-foreground shrink-0 ml-2">{email.date}</span>
+          {filtered.map((ticket, i) => {
+            const customer = getCustomerById(ticket.customerID);
+            const agent = getAgentById(ticket.agentID);
+            const avatar = customer?.name.split(" ").map(n => n[0]).join("") ?? "??";
+            return (
+              <motion.button
+                key={ticket.ticketID}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                onClick={() => onSelect(ticket)}
+                className={`w-full text-left p-4 border-b border-border transition-all group ${
+                  selectedId === ticket.ticketID
+                    ? "bg-primary/5 border-l-2 border-l-primary"
+                    : "hover:bg-muted/50 border-l-2 border-l-transparent"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-secondary-foreground shrink-0">
+                    {avatar}
                   </div>
-                  <p className="text-sm text-foreground/80 truncate mb-1.5">{email.subject}</p>
-                  <p className="text-xs text-muted-foreground truncate">{email.preview}</p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusConfig[email.status].className}`}>
-                      {statusConfig[email.status].label}
-                    </span>
-                    {email.priority === "high" && (
-                      <span className="flex items-center gap-0.5 text-[10px] font-semibold text-destructive">
-                        <AlertCircle className="w-3 h-3" />
-                        Urgent
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-sm font-semibold text-foreground truncate">{customer?.name}</span>
+                      <span className="text-[11px] text-muted-foreground shrink-0 ml-2">{ticket.createdAt}</span>
+                    </div>
+                    <p className="text-sm text-foreground/80 truncate mb-1">{ticket.subject}</p>
+                    <p className="text-xs text-muted-foreground truncate">{ticket.description}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusConfig[ticket.status].className}`}>
+                        {statusConfig[ticket.status].label}
                       </span>
-                    )}
-                    <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 rounded bg-muted">{email.category}</span>
+                      {(ticket.priority === "high" || ticket.priority === "critical") && (
+                        <span className="flex items-center gap-0.5 text-[10px] font-semibold text-destructive">
+                          <AlertCircle className="w-3 h-3" />
+                          {ticket.priority === "critical" ? "Critical" : "Urgent"}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 rounded bg-muted">{ticket.category}</span>
+                      {agent && (
+                        <span className="text-[10px] text-muted-foreground ml-auto truncate">→ {agent.name.split(" ")[0]}</span>
+                      )}
+                    </div>
                   </div>
+                  <ArrowUpRight className="w-4 h-4 text-muted-foreground/0 group-hover:text-muted-foreground transition-all shrink-0 mt-1" />
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground/0 group-hover:text-muted-foreground transition-all shrink-0 mt-1" />
-              </div>
-            </motion.button>
-          ))}
+              </motion.button>
+            );
+          })}
         </AnimatePresence>
       </div>
     </div>

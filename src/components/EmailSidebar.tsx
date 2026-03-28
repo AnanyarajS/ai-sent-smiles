@@ -1,17 +1,18 @@
-import { Mail, Inbox, Send, Star, Clock, BarChart3 } from "lucide-react";
-import { EmailStatus } from "@/data/emails";
+import { Mail, Inbox, Send, CheckCircle, XCircle, Clock, BarChart3, Star } from "lucide-react";
+import { TicketStatus } from "@/data/emails";
 
 interface EmailSidebarProps {
-  activeFilter: EmailStatus | "all";
-  onFilterChange: (filter: EmailStatus | "all") => void;
+  activeFilter: TicketStatus | "all";
+  onFilterChange: (filter: TicketStatus | "all") => void;
   counts: Record<string, number>;
 }
 
 const navItems = [
-  { id: "all" as const, label: "All Emails", icon: Mail },
-  { id: "new" as const, label: "New", icon: Inbox },
-  { id: "replied" as const, label: "Replied", icon: Send },
-  { id: "received" as const, label: "Received", icon: Clock },
+  { id: "all" as const, label: "All Tickets", icon: Mail },
+  { id: "open" as const, label: "Open", icon: Inbox },
+  { id: "in_progress" as const, label: "In Progress", icon: Clock },
+  { id: "resolved" as const, label: "Resolved", icon: CheckCircle },
+  { id: "closed" as const, label: "Closed", icon: XCircle },
 ];
 
 const EmailSidebar = ({ activeFilter, onFilterChange, counts }: EmailSidebarProps) => {
@@ -29,7 +30,7 @@ const EmailSidebar = ({ activeFilter, onFilterChange, counts }: EmailSidebarProp
 
       <nav className="flex-1 px-3 mt-2">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/40 px-3 mb-2">
-          Inbox
+          Tickets
         </p>
         {navItems.map((item) => {
           const isActive = activeFilter === item.id;
@@ -45,7 +46,7 @@ const EmailSidebar = ({ activeFilter, onFilterChange, counts }: EmailSidebarProp
             >
               <item.icon className="w-4 h-4" />
               <span className="flex-1 text-left">{item.label}</span>
-              {counts[item.id] > 0 && (
+              {(counts[item.id] ?? 0) > 0 && (
                 <span
                   className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                     isActive
